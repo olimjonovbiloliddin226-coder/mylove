@@ -758,28 +758,117 @@ const menuPages = {
 
 // YouTube rasmiy iframe pleyeri: ovoz/video ajratib olinmaydi.
 function openMusic(){
-  modalContent.innerHTML = `<div class="music-card">
-    <h2>♫ Musiqalar</h2>
-    <div class="music-cover" aria-hidden="true">♫</div>
-    <div class="music-title">Musiqa 01</div>
-    <div class="music-video"><iframe id="musicYT" title="YouTube musiqa videosi" src="https://www.youtube.com/embed/BHDb6Dn6D5M?enablejsapi=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-    <div class="music-controls">
-      <button id="musicPrev" disabled title="Yana musiqa qo‘shilganda ishlaydi">⏮</button>
-      <button id="musicPlay" title="Ijro etish">▶</button>
-      <button id="musicPause" title="Pauza">⏸</button>
-      <button id="musicNext" disabled title="Yana musiqa qo‘shilganda ishlaydi">⏭</button>
-    </div>
-    <div class="music-controls"><label>🔊 Ovoz <input id="musicVolume" type="range" min="0" max="100" value="70" aria-label="Ovoz balandligi"></label></div>
-    <div class="music-note">Videoni YouTube oynasining o‘zidan ham boshqarishingiz mumkin. Ba’zi videolarda sayt ichida ijro cheklangan bo‘lishi mumkin.</div>
-    <p><a href="https://youtu.be/BHDb6Dn6D5M" target="_blank" rel="noopener noreferrer" style="color:#ff9ccc">YouTube’da ochish ↗</a></p>
-  </div>`;
-  const iframe = document.getElementById('musicYT');
-  const command=(func,args=[])=>{
-    if(iframe?.contentWindow) iframe.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'https://www.youtube.com');
-  };
-  document.getElementById('musicPlay').onclick=()=>command('playVideo');
-  document.getElementById('musicPause').onclick=()=>command('pauseVideo');
-  document.getElementById('musicVolume').oninput=e=>command('setVolume',[Number(e.target.value)]);
+  
+  const songs = [
+    {title: "Musiqa 01", id: "BHDb6Dn6D5M"},
+    {title: "Musiqa 02", id: "lxyoRAGqlx0"}
+  ];
+
+  let current = 0;
+
+  modalContent.innerHTML = `
+    <div class="music-card">
+      <h2>♫ Musiqalar</h2>
+      <div class="music-cover">♫</div>
+      <div class="music-title" id="songTitle"></div>
+
+      <div class="music-video">
+        <iframe id="musicYT"
+          title="YouTube musiqa pleyeri"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <div class="music-controls">
+        <button id="musicPrev">⏮</button>
+        <button id="musicPlay">▶</button>
+        <button id="musicPause">⏸</button>
+        <button id="musicNext">⏭</button>
+      </div>
+
+      <div class="music-controls">
+        <label>🔊 Ovoz
+          <input id="musicVolume" type="range"
+            min="0" max="100" value="70">
+        </label>
+      </div>
+
+      <div id="songList"></div>
+
+      <p><a id="songLink" target="_blank"
+        rel="noopener noreferrer"
+        style="color:#ff9ccc">
+        YouTube’da ochish ↗
+      </a></p>
+    </div>`;
+
+  const iframe = document.getElementById("musicYT");
+
+  function loadSong(index, autoplay = false){
+    current = (index + songs.length) % songs.length;
+
+    const song = songs[current];
+
+    document.getElementById("songTitle").textContent =
+      song.title;
+
+    iframe.src =
+      "https://www.youtube.com/embed/" + song.id +
+      "?enablejsapi=1&playsinline=1&rel=0&autoplay=" +
+      (autoplay ? 1 : 0);
+
+    document.getElementById("songLink").href =
+      "https://youtu.be/" + song.id;
+
+    document.querySelectorAll("#songList button")
+      .forEach((btn, i) => {
+        btn.style.opacity = i === current ? "1" : "0.6";
+      });
+  }
+
+  function command(func, args = []){
+    iframe.contentWindow.postMessage(
+      JSON.stringify({event:"command", func, args}),
+      "https://www.youtube.com"
+    );
+  }
+
+  document.getElementById("musicPlay").onclick =
+    () => command("playVideo");
+
+  document.getElementById("musicPause").onclick =
+    () => command("pauseVideo");
+
+  document.getElementById("musicNext").onclick =
+    () => loadSong(current + 1, true);
+
+  document.getElementById("musicPrev").onclick =
+    () => loadSong(current - 1, true);
+
+  document.getElementById("musicVolume").oninput =
+    e => command("setVolume", [Number(e.target.value)]);
+
+  songs.forEach((song, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = "♫ " + song.title;
+    btn.style.cssText = `
+      display:block;
+      width:100%;
+      margin:8px 0;
+      padding:12px;
+      border:1px solid #ff5ca8;
+      border-radius:12px;
+      background:#36182f;
+      color:#ffb6d9;
+      cursor:pointer;
+    `;
+    btn.onclick = () => loadSong(i, true);
+    document.getElementById("songList").appendChild(btn);
+  });
+
+  loadSong(0);
 }
 
 menuItems.forEach(item => {
